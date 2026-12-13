@@ -16,18 +16,21 @@ await page.waitForSelector("text=Staff sign in");
 log("unsigned /staff -> login page:", page.url().endsWith("/staff/login"));
 await page.screenshot({ path: `${out}/s1-login.png`, fullPage: true });
 
-// 2. Wrong PIN
+// 2. Wrong PIN (skipped with SKIP_LOCKOUT: each try counts toward your IP's lockout)
+if (!process.env.SKIP_LOCKOUT) {
 await page.fill("#pin", "0000");
-await page.click("text=Open queue");
+await page.click("text=Open queue", { noWaitAfter: true });
 await page.waitForSelector("#pin-error");
 log("wrong PIN message:", await page.textContent("#pin-error"));
 await page.screenshot({ path: `${out}/s2-wrong-pin.png`, fullPage: true });
 
+}
+
 // 3. Right PIN -> today's queue
 await page.fill("#pin", PIN);
-await page.click("text=Open queue");
+await page.click("text=Open queue", { noWaitAfter: true });
 await page.waitForURL(/\/staff$/);
-await page.waitForSelector("text=Today's queue");
+await page.waitForSelector("h1:text-is(\"Today's queue\")");
 log("signed in, today's queue shown");
 await page.screenshot({ path: `${out}/s3-today.png`, fullPage: true });
 
@@ -62,20 +65,23 @@ await page.waitForSelector("text=Staff sign in");
 log("after logout /staff -> login page:", page.url().endsWith("/staff/login"));
 await ctx.close();
 
-// 6. Lockout, from a made-up IP so your own computer isn't locked out
+// 6. Lockout, from a made-up IP so your own computer isn't locked out.
+// Set SKIP_LOCKOUT=1 on hosts that ignore x-forwarded-for (e.g. Vercel), or you'd lock out your own IP.
+if (!process.env.SKIP_LOCKOUT) {
 ctx = await browser.newContext({ ...phone, extraHTTPHeaders: { "x-forwarded-for": `203.0.113.${1 + Math.floor(Math.random() * 250)}` } });
 page = await ctx.newPage();
 await page.goto(`${base}/staff/login`);
 for (let i = 1; i <= 5; i++) {
   await page.fill("#pin", "9999");
-  await page.click("text=Open queue");
+  await page.click("text=Open queue", { noWaitAfter: true });
   await page.waitForFunction(() => document.querySelector("#pin-error") && !document.querySelector("button[disabled]"));
   log(`wrong #${i}:`, await page.textContent("#pin-error"));
 }
 await page.fill("#pin", PIN);
-await page.click("text=Open queue");
+await page.click("text=Open queue", { noWaitAfter: true });
 await page.waitForTimeout(1500);
 log("right PIN while locked -> still on login:", page.url().endsWith("/staff/login"), "|", await page.textContent("#pin-error"));
 await page.screenshot({ path: `${out}/s8-locked.png`, fullPage: true });
+}
 
 await browser.close();
