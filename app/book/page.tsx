@@ -1,44 +1,48 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { io } from "next/cache";
 import { isBookableSlot, formatDay, formatTime, dayOf } from "@/lib/slots";
 import BookForm from "./book-form";
+import { Steps, Skeleton, btnPrimary } from "../ui";
 
 async function BookPageContent({ searchParams }: PageProps<"/book">) {
   const sp = await searchParams;
+  await io(); // "now" must be read per request, never frozen at build time
   const slot = typeof sp.slot === "string" ? sp.slot : "";
 
   if (!isBookableSlot(slot)) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-6">
-        <h1 className="text-3xl font-bold">Time not available</h1>
-        <p className="mt-3 text-lg">This time can&apos;t be booked. Please pick another.</p>
-        <Link href="/" className="mt-6 flex min-h-14 items-center justify-center rounded-xl bg-gray-900 text-lg font-semibold text-white">
-          See available times
-        </Link>
-      </main>
+      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+        <h1 className="text-2xl font-bold">Time not available</h1>
+        <p className="mt-2 text-lg text-gray-700">This time can&apos;t be booked. Please pick another.</p>
+        <Link href="/" className={`${btnPrimary} mt-5`}>See available times</Link>
+      </div>
     );
   }
 
   const t = new Date(slot);
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-6">
-      <Link href={`/?date=${dayOf(t)}`} className="inline-flex min-h-12 items-center text-lg font-semibold text-blue-800 underline">
+    <>
+      <Steps current={2} />
+      <Link href={`/?date=${dayOf(t)}`} className="mt-4 inline-flex min-h-12 items-center text-lg font-semibold text-teal-800 underline">
         ← Change time
       </Link>
-      <h1 className="mt-2 text-3xl font-bold">Your details</h1>
-      <p className="mt-3 rounded-xl bg-blue-50 p-4 text-xl font-semibold text-blue-900">
-        {formatDay(t)}
-        <br />
-        {formatTime(t)}
-      </p>
+      <div className="mt-2 flex items-center gap-4 rounded-2xl bg-teal-700 p-4 text-white">
+        <span aria-hidden className="text-3xl">🕘</span>
+        <div>
+          <p className="text-2xl font-bold">{formatTime(t)}</p>
+          <p className="text-lg text-teal-50">{formatDay(t)}</p>
+        </div>
+      </div>
+      <h1 className="mt-6 text-2xl font-bold">Your details</h1>
       <BookForm slot={t.toISOString()} day={dayOf(t)} />
-    </main>
+    </>
   );
 }
 
 export default function BookPage(props: PageProps<"/book">) {
   return (
-    <Suspense fallback={<p className="mx-auto w-full max-w-md px-4 py-6 text-lg">Loading…</p>}>
+    <Suspense fallback={<Skeleton />}>
       <BookPageContent {...props} />
     </Suspense>
   );

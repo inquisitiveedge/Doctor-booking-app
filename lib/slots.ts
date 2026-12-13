@@ -92,3 +92,36 @@ export function dayOf(t: Date, tz = CLINIC_TZ) {
   const p = parts(t, tz);
   return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
 }
+
+/** YYYY-MM-DD plus n days (calendar arithmetic, timezone-free). */
+export function addDays(day: string, n: number) {
+  const [y, m, d] = day.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return t.toISOString().slice(0, 10);
+}
+
+/** Labels for the day strip, e.g. { top: "Today", bottom: "16 Dec" }. */
+export function dayLabel(day: string, today: string) {
+  const [y, m, d] = day.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d, 12));
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", ...o }).format(t);
+  const top = day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : fmt({ weekday: "short" });
+  return { top, bottom: fmt({ day: "numeric", month: "short" }) };
+}
+
+/** Hour of day (0-23) in the clinic. */
+export function clinicHour(t: Date, tz = CLINIC_TZ) {
+  return parts(t, tz).h;
+}
+
+/** Start and end instants of a clinic-local day. */
+export function dayBounds(day: string, tz = CLINIC_TZ) {
+  const [y, m, d] = day.split("-").map(Number);
+  const [y2, m2, d2] = addDays(day, 1).split("-").map(Number);
+  return { start: clinicTime(y, m, d, 0, 0, tz), end: clinicTime(y2, m2, d2, 0, 0, tz) };
+}
+
+/** Current instant. Server Components must call `await io()` before using this. */
+export function currentTime() {
+  return new Date();
+}

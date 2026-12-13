@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { CLINIC_NAME } from "@/lib/clinic";
 import { formatDay, formatTime } from "@/lib/slots";
+import { Steps, Skeleton, btnPrimary, btnSecondary } from "../ui";
 
 async function ConfirmedContent({ searchParams }: PageProps<"/confirmed">) {
   const sp = await searchParams;
@@ -12,36 +14,54 @@ async function ConfirmedContent({ searchParams }: PageProps<"/confirmed">) {
 
   if (!booking) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-6">
-        <h1 className="text-3xl font-bold">Booking not found</h1>
-        <Link href="/" className="mt-6 flex min-h-14 items-center justify-center rounded-xl bg-gray-900 text-lg font-semibold text-white">
-          Book an appointment
-        </Link>
-      </main>
+      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+        <h1 className="text-2xl font-bold">Booking not found</h1>
+        <Link href="/" className={`${btnPrimary} mt-5`}>Book an appointment</Link>
+      </div>
     );
   }
 
   const t = new Date(booking.slot_start);
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-6">
-      <p className="text-5xl" aria-hidden>✅</p>
-      <h1 className="mt-3 text-3xl font-bold">You&apos;re booked</h1>
-      <div className="mt-4 rounded-xl bg-green-50 p-4 text-xl text-green-900">
-        <p className="font-semibold">{booking.patient_name}</p>
-        <p className="mt-2">{formatDay(t)}</p>
-        <p className="text-2xl font-bold">{formatTime(t)}</p>
+    <>
+      <Steps current={3} />
+      <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200">
+        <div className="flex flex-col items-center bg-teal-700 px-4 py-6 text-white">
+          <span aria-hidden className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-4xl font-bold text-teal-700">
+            ✓
+          </span>
+          <h1 className="mt-3 text-3xl font-bold">You&apos;re booked</h1>
+        </div>
+        <dl className="divide-y divide-gray-200 px-5 text-lg">
+          <div className="py-4">
+            <dt className="text-base text-gray-600">Time</dt>
+            <dd className="text-3xl font-bold text-gray-900">{formatTime(t)}</dd>
+          </div>
+          <div className="py-4">
+            <dt className="text-base text-gray-600">Date</dt>
+            <dd className="font-semibold">{formatDay(t)}</dd>
+          </div>
+          <div className="py-4">
+            <dt className="text-base text-gray-600">Patient</dt>
+            <dd className="font-semibold">{booking.patient_name}</dd>
+          </div>
+          <div className="py-4">
+            <dt className="text-base text-gray-600">Clinic</dt>
+            <dd className="font-semibold">{CLINIC_NAME}</dd>
+          </div>
+        </dl>
       </div>
-      <p className="mt-4 text-lg text-gray-700">Please arrive 5 minutes early. Take a screenshot of this page.</p>
-      <Link href="/" className="mt-6 flex min-h-14 items-center justify-center rounded-xl border-2 border-gray-900 text-lg font-semibold">
-        Book another
-      </Link>
-    </main>
+      <p className="mt-4 rounded-xl bg-amber-50 p-4 text-lg text-amber-900 ring-1 ring-amber-200">
+        Please arrive 5 minutes early. Take a screenshot of this page to keep your booking details.
+      </p>
+      <Link href="/" className={`${btnSecondary} mt-6`}>Book another</Link>
+    </>
   );
 }
 
 export default function Confirmed(props: PageProps<"/confirmed">) {
   return (
-    <Suspense fallback={<p className="mx-auto w-full max-w-md px-4 py-6 text-lg">Loading…</p>}>
+    <Suspense fallback={<Skeleton />}>
       <ConfirmedContent {...props} />
     </Suspense>
   );

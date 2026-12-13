@@ -1,9 +1,25 @@
 @import "tailwindcss";
 
-/* Light theme only for V1: high contrast and readable on phones in sunlight. */
+/* Light theme only: high contrast and readable on phones in sunlight. */
 body {
-  background: #ffffff;
   color: #111827;
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   font-size: 18px;
+}
+
+/* Clear focus ring for keyboard users on every interactive element. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* Hide the scrollbar on the day strip but keep it scrollable. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
